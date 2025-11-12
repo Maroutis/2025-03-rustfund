@@ -1,7 +1,39 @@
-.anchor
-.DS_Store
-target
+# Rust
+target/
 **/*.rs.bk
-node_modules
-test-ledger
-.yarn
+*.pdb
+
+# Anchor
+.anchor/
+test-ledger/
+.DS_Store
+
+# Node
+node_modules/
+dist/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.yarn/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+
+# Build artifacts
+*.so
+
+# Solana
+.solana/
+
+# OS
+.DS_Store
+Thumbs.db

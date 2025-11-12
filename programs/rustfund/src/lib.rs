@@ -13,7 +13,7 @@ pub mod rustfund {
         let fund = &mut ctx.accounts.fund;
         fund.name = name;
         fund.description = description;
-        fund.goal = goal;
+        fund.goal = goal; //@audit the goal is never used for both the refund and withdrawal
         fund.deadline = 0;
         fund.creator = ctx.accounts.creator.key();
         fund.amount_raised = 0;
@@ -26,15 +26,15 @@ pub mod rustfund {
         let fund = &mut ctx.accounts.fund;
         let contribution = &mut ctx.accounts.contribution;
         
-        if fund.deadline != 0 && fund.deadline < Clock::get().unwrap().unix_timestamp.try_into().unwrap() {
+        if fund.deadline != 0 && fund.deadline < Clock::get().unwrap().unix_timestamp.try_into().unwrap() { //@note can only contribute when the deadline of the fund is less that current time
             return Err(ErrorCode::DeadlineReached.into());
         }
     
         // Initialize or update contribution record
-        if contribution.contributor == Pubkey::default() {
+        if contribution.contributor == Pubkey::default() { // @note Pubkey::default returns the zero address
             contribution.contributor = ctx.accounts.contributor.key();
             contribution.fund = fund.key();
-            contribution.amount = 0;
+            contribution.amount = 0; //@audit this amount is not updated after a contribution
         }
         
         // Transfer SOL from contributor to fund account
@@ -54,7 +54,7 @@ pub mod rustfund {
 
     pub fn set_deadline(ctx: Context<FundSetDeadline>, deadline: u64) -> Result<()> {
         let fund = &mut ctx.accounts.fund;
-        if fund.dealine_set {
+        if fund.dealine_set { //@audit does not set the deadline bool once it is set
             return Err(ErrorCode::DeadlineAlreadySet.into());
         }
         
@@ -63,7 +63,7 @@ pub mod rustfund {
     }
 
 
-    pub fn refund(ctx: Context<FundRefund>) -> Result<()> {
+    pub fn refund(ctx: Context<FundRefund>) -> Result<()> { //@audit this function can be frontrun because withdraw can be called before deadline
   
         let amount = ctx.accounts.contribution.amount;
         if ctx.accounts.fund.deadline != 0 && ctx.accounts.fund.deadline > Clock::get().unwrap().unix_timestamp.try_into().unwrap() {
@@ -82,13 +82,13 @@ pub mod rustfund {
 
 
         // Reset contribution amount after refund
-        ctx.accounts.contribution.amount = 0;
+        ctx.accounts.contribution.amount = 0; //@audit refund does not update fund.amount_raised which means the fund sol balance < amount_raised and will block any withdrawals
         
         Ok(())
     }
 
     pub fn withdraw(ctx: Context<FundWithdraw>) -> Result<()> {
-        let amount = ctx.accounts.fund.amount_raised;
+        let amount = ctx.accounts.fund.amount_raised;//@audit after withdrawing the amount does not lessen
         
         **ctx.accounts.fund.to_account_info().try_borrow_mut_lamports()? = 
             ctx.accounts.fund.to_account_info().lamports()
@@ -179,7 +179,7 @@ pub struct Contribution {
 #[account]
 #[derive(InitSpace)]
 pub struct Fund {
-    #[max_len(200)]
+    #[max_len(200)] 
     pub name: String,
     #[max_len(5000)]
     pub description: String,
